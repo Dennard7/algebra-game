@@ -1,1 +1,255 @@
-<h1>hello</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Algebra Quest</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a1a;overflow-x:hidden}
+#root{min-height:100vh}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes slash{0%{transform:scale(.5) rotate(-45deg);opacity:0}30%{transform:scale(1.5) rotate(15deg);opacity:1}100%{transform:scale(2) rotate(45deg);opacity:0}}
+@keyframes float-up{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-60px);opacity:0}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes hurt{0%,100%{box-shadow:none}50%{box-shadow:inset 0 0 20px rgba(239,68,68,0.3)}}
+@keyframes death{0%{transform:scale(1);opacity:1}30%{transform:scale(1.2);filter:brightness(3)}100%{transform:scale(0) rotate(180deg);opacity:0}}
+@keyframes particle{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-120px) scale(.3);opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes flash{0%{opacity:.6}100%{opacity:0}}
+@keyframes fadeIO{0%{opacity:0;transform:translateY(-5px)}20%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes bounceIn{0%{transform:scale(.3);opacity:0}50%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+@keyframes glow{0%,100%{text-shadow:0 0 10px gold}50%{text-shadow:0 0 25px gold}}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+button{-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(0.96)}
+button:disabled{opacity:0.4;cursor:not-allowed!important}
+button:disabled:active{transform:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const e=React.createElement,{useState,useEffect,useCallback,useReducer,useRef}=React;
+
+const CLASSES={
+warrior:{name:"Warrior",icon:"⚔️",desc:"High HP & Attack. Tanks hits.",baseStats:{hp:120,maxHp:120,atk:14,def:10,mana:30,maxMana:30},skills:[{name:"Power Strike",icon:"💥",manaCost:10,mult:2.0,desc:"2x ATK",unlock:1},{name:"Shield Wall",icon:"🛡️",manaCost:15,mult:0,desc:"Block next attack",unlock:3,type:"block"},{name:"Cleave",icon:"🌀",manaCost:20,mult:2.8,desc:"2.8x ATK",unlock:5}]},
+mage:{name:"Mage",icon:"🔮",desc:"High Mana & magic damage.",baseStats:{hp:70,maxHp:70,atk:18,def:5,mana:60,maxMana:60},skills:[{name:"Fireball",icon:"🔥",manaCost:12,mult:2.2,desc:"2.2x ATK",unlock:1},{name:"Ice Shield",icon:"❄️",manaCost:15,mult:0,desc:"Block next attack",unlock:3,type:"block"},{name:"Meteor",icon:"☄️",manaCost:25,mult:3.5,desc:"3.5x ATK",unlock:6}]},
+rogue:{name:"Rogue",icon:"🗡️",desc:"Balanced. Crits and evasion.",baseStats:{hp:90,maxHp:90,atk:16,def:7,mana:40,maxMana:40},skills:[{name:"Backstab",icon:"🎯",manaCost:10,mult:2.5,desc:"2.5x ATK",unlock:1},{name:"Smoke Bomb",icon:"💨",manaCost:12,mult:0,desc:"Dodge next attack",unlock:2,type:"block"},{name:"Assassinate",icon:"💀",manaCost:22,mult:3.2,desc:"3.2x ATK",unlock:5}]},
+healer:{name:"Healer",icon:"✨",desc:"Can heal. Sustain fighter.",baseStats:{hp:85,maxHp:85,atk:10,def:8,mana:55,maxMana:55},skills:[{name:"Smite",icon:"⚡",manaCost:10,mult:1.8,desc:"1.8x ATK",unlock:1},{name:"Heal",icon:"💚",manaCost:15,mult:0,desc:"Restore 30 HP",unlock:2,type:"heal",amount:30},{name:"Divine Wrath",icon:"🌟",manaCost:25,mult:3.0,desc:"3.0x ATK",unlock:5}]}
+};
+
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pk=a=>a[Math.floor(Math.random()*a.length)];
+function gcd(a,b){return b===0?Math.abs(a):gcd(b,a%b)}
+
+const TG={
+oneStep:(t)=>{if(t===1){const x=ri(1,12),b=ri(1,15);return pk([{equation:"x + "+b+" = "+(x+b),answer:x,hint:"Subtract both sides",topic:"Addition"},{equation:"x − "+b+" = "+(x-b),answer:x,hint:"Add both sides",topic:"Subtraction"}])}if(t===2){const x=ri(1,12),a=ri(2,9);return pk([{equation:a+"x = "+(a*x),answer:x,hint:"Divide both sides",topic:"Multiplication"},{equation:"x ÷ "+a+" = "+x,answer:x*a,hint:"Multiply both sides",topic:"Division"}])}const x=ri(-10,10),b=ri(1,20);return pk([{equation:"x + "+b+" = "+(x+b),answer:x,hint:"Watch for negatives",topic:"Negatives"},{equation:b+" − x = "+(b-x),answer:x,hint:"Rearrange carefully",topic:"Negatives"}])},
+twoStep:(t)=>{if(t===1){const x=ri(1,8),a=ri(2,6),b=ri(1,10);return{equation:a+"x + "+b+" = "+(a*x+b),answer:x,hint:"Subtract, then divide",topic:"ax+b=c"}}if(t===2){const x=ri(1,8),a=ri(2,7),b=ri(1,12);return{equation:a+"x − "+b+" = "+(a*x-b),answer:x,hint:"Add first, then divide",topic:"ax−b=c"}}const x=ri(-5,8),a=ri(2,6),b=ri(1,15),c=ri(1,10);return{equation:a+"x + "+b+" − "+c+" = "+(a*x+b-c),answer:x,hint:"Combine constants",topic:"Multi-const"}},
+bothSides:(t)=>{if(t===1){const x=ri(1,8),a=ri(3,7),b=ri(1,3);return{equation:a+"x = "+b+"x + "+((a-b)*x),answer:x,hint:"Move x terms to one side",topic:"Both sides"}}if(t===2){const x=ri(1,6),a=ri(3,7),b=ri(1,3),c=ri(1,10);return{equation:a+"x + "+c+" = "+b+"x + "+((a-b)*x+c),answer:x,hint:"Collect terms",topic:"Both+const"}}const x=ri(1,6),a=ri(4,8),b=ri(1,3),c=ri(1,8),d=ri(1,8);return{equation:a+"x + "+c+" = "+b+"x + "+((a-b)*x+c-d)+" + "+d,answer:x,hint:"Simplify then collect",topic:"Complex"}},
+distributive:(t)=>{if(t===1){const x=ri(1,6),m=ri(2,4),b=ri(1,5);return{equation:m+"(x + "+b+") = "+(m*(x+b)),answer:x,hint:"Distribute first",topic:"Distribution"}}if(t===2){const x=ri(1,5),m=ri(2,4),b=ri(1,6),c=ri(1,10);return{equation:m+"(x + "+b+") + "+c+" = "+(m*(x+b)+c),answer:x,hint:"Distribute, combine",topic:"Dist+"}}const x=ri(1,5),m1=ri(2,4),b1=ri(1,4),m2=ri(1,3),b2=ri(1,4),d=m1*(x+b1)-m2*(x+b2);return{equation:m1+"(x + "+b1+") = "+m2+"(x + "+b2+") + "+d,answer:x,hint:"Distribute both sides",topic:"Double dist"}},
+fractions:(t)=>{if(t===1){const d=pk([2,3,4,5]),x=d*ri(1,6);return{equation:"x/"+d+" = "+(x/d),answer:x,hint:"Multiply by "+d,topic:"x/const"}}if(t===2){const d=pk([2,3,4]),x=d*ri(1,5),b=ri(1,8);return{equation:"x/"+d+" + "+b+" = "+(x/d+b),answer:x,hint:"Subtract, multiply",topic:"Frac+"}}const d1=pk([2,3]),d2=pk([4,5,6]),l=(d1*d2)/gcd(d1,d2),x=l*ri(1,3);return{equation:"x/"+d1+" + x/"+d2+" = "+(x/d1+x/d2),answer:x,hint:"LCD = "+l,topic:"Multi-frac"}},
+inequalities:(t)=>{if(t===1){const b=ri(1,10),v=ri(5,20);return{equation:"x + "+b+" < "+v+"\n→ x < ?",answer:v-b,hint:"Subtract both sides",topic:"Simple"}}if(t===2){const a=ri(2,5),c=a*ri(2,8);return{equation:a+"x ≤ "+c+"\n→ x ≤ ?",answer:c/a,hint:"Divide both sides",topic:"Two-step"}}const a=ri(2,5),x=ri(1,6);return{equation:"−"+a+"x > −"+(a*x)+"\n→ x < ?",answer:x,hint:"Flip the sign!",topic:"Flip sign"}},
+exponents:(t)=>{if(t===1){const b=ri(2,6),ex=ri(2,3);return{equation:b+"^"+ex+" = ?",answer:Math.pow(b,ex),hint:b+"×"+b+(ex>2?"×"+b:""),topic:"Powers"}}if(t===2){const x=ri(2,9);return{equation:"x² = "+(x*x),answer:x,hint:"Square root",topic:"√ solve"}}const a=ri(2,4),x=ri(2,5);return{equation:a+"x² = "+(a*x*x),answer:x,hint:"Divide then √",topic:"Coeff+√"}},
+polynomials:(t)=>{if(t===1){const a=ri(2,7),b=ri(1,6),x=ri(1,5);return{equation:a+"x + "+b+"x = "+((a+b)*x)+"\n→ x = ?",answer:x,hint:"Combine x terms",topic:"Like terms"}}if(t===2){const a=ri(2,5),b=ri(1,4),c=ri(1,6),d=ri(1,5),x=ri(1,5);return{equation:a+"x + "+b+" − "+c+"x + "+d+" = "+((a-c)*x+b+d)+"\n→ x = ?",answer:x,hint:"Collect separately",topic:"Mixed"}}const a=ri(1,3),b=ri(1,4),c=ri(1,5),x=ri(1,4);return{equation:a+"x² + "+b+"x + "+c+" at x="+x+"\n→ ?",answer:a*x*x+b*x+c,hint:"Substitute",topic:"Evaluate"}},
+wordProblems:(t)=>{if(t===1){const p=ri(3,12),q=ri(2,7);return{equation:"Buy "+q+" potions at "+p+"g each.\nTotal = ?",answer:p*q,hint:"Multiply",topic:"Cost"}}if(t===2){const x=ri(5,20),ex=ri(3,10);return{equation:"Hero has "+ex+" more HP than mage.\nTogether: "+(2*x+ex)+" HP.\nMage HP = ?",answer:x,hint:"x + (x+"+ex+")",topic:"Setup"}}const s1=ri(3,8),s2=ri(2,5),t2=ri(2,5);return{equation:"Two riders, opposite ways.\n"+s1+"mph and "+s2+"mph.\n"+((s1+s2)*t2)+"mi apart when?\n→ hours = ?",answer:t2,hint:"Speed×time=dist",topic:"Distance"}},
+quadratics:(t)=>{if(t===1){const x=ri(1,8);return{equation:"x² − "+(x*x)+" = 0\n→ positive x = ?",answer:x,hint:"√"+(x*x),topic:"Basic quad"}}if(t===2){const a=ri(1,6),b=ri(1,6);return{equation:"(x−"+a+")(x−"+b+") = 0\nSmaller x = ?",answer:Math.min(a,b),hint:"Each factor = 0",topic:"Factored"}}const p=ri(1,5),q=ri(1,5),bv=p+q,c=p*q;return{equation:"x² − "+bv+"x + "+c+" = 0\nSmaller x = ?",answer:Math.min(p,q),hint:"→"+c+", +→"+bv,topic:"Factor"}}
+};
+
+const REGIONS=[
+{id:"oneStep",name:"Greenwood Village",icon:"🌿",color:"#2d5a27",desc:"One-Step Equations",reqLevel:1,missions:[{name:"Add & Subtract",tier:1,monsters:[{name:"Slime",icon:"🟢",hp:30,atk:4,xp:12,gold:8},{name:"Rat",icon:"🐀",hp:25,atk:5,xp:10,gold:6}]},{name:"Multiply & Divide",tier:2,monsters:[{name:"Goblin",icon:"👺",hp:40,atk:6,xp:18,gold:10},{name:"Sprite",icon:"🧚",hp:35,atk:7,xp:15,gold:9}]},{name:"Negatives",tier:3,monsters:[{name:"Wolf",icon:"🐺",hp:50,atk:8,xp:22,gold:14},{name:"Snake",icon:"🐍",hp:45,atk:9,xp:20,gold:12}]}],boss:{name:"Forest Troll",icon:"🧌",hp:100,atk:10,xp:70,gold:45,bossQuestions:3}},
+{id:"twoStep",name:"Iron Mines",icon:"⛏️",color:"#8B6914",desc:"Two-Step Equations",reqLevel:2,missions:[{name:"ax + b = c",tier:1,monsters:[{name:"Bat Swarm",icon:"🦇",hp:45,atk:8,xp:22,gold:14},{name:"Ghost",icon:"👻",hp:50,atk:9,xp:25,gold:16}]},{name:"ax − b = c",tier:2,monsters:[{name:"Golem",icon:"🪨",hp:60,atk:10,xp:28,gold:18},{name:"Spider",icon:"🕷️",hp:55,atk:11,xp:26,gold:17}]},{name:"Multi Constants",tier:3,monsters:[{name:"Dwarf",icon:"⛏️",hp:70,atk:12,xp:32,gold:22},{name:"Worm",icon:"🪱",hp:65,atk:13,xp:30,gold:20}]}],boss:{name:"Iron Colossus",icon:"🤖",hp:160,atk:14,xp:110,gold:70,bossQuestions:3}},
+{id:"bothSides",name:"Stormcliff Pass",icon:"⛈️",color:"#1e3a5f",desc:"Variables Both Sides",reqLevel:3,missions:[{name:"Simple Both",tier:1,monsters:[{name:"Hawk",icon:"🦅",hp:60,atk:11,xp:30,gold:20},{name:"Wind",icon:"🌪️",hp:65,atk:12,xp:32,gold:22}]},{name:"With Constants",tier:2,monsters:[{name:"Lizard",icon:"🦎",hp:75,atk:14,xp:38,gold:25},{name:"Bear",icon:"🐻",hp:80,atk:15,xp:40,gold:28}]},{name:"Complex",tier:3,monsters:[{name:"Giant",icon:"🗿",hp:90,atk:16,xp:45,gold:30},{name:"Serpent",icon:"🐲",hp:85,atk:17,xp:42,gold:28}]}],boss:{name:"Tempest King",icon:"👑",hp:220,atk:18,xp:150,gold:100,bossQuestions:4}},
+{id:"distributive",name:"Arcane Library",icon:"📚",color:"#4a1a6b",desc:"Distributive Property",reqLevel:4,missions:[{name:"Single Dist",tier:1,monsters:[{name:"Mimic",icon:"📖",hp:70,atk:13,xp:35,gold:24},{name:"Phantom",icon:"🖋️",hp:75,atk:14,xp:38,gold:26}]},{name:"Dist + Extra",tier:2,monsters:[{name:"Wraith",icon:"🔮",hp:85,atk:16,xp:42,gold:30},{name:"Golem",icon:"📜",hp:90,atk:15,xp:44,gold:32}]},{name:"Double Dist",tier:3,monsters:[{name:"Shade",icon:"🌑",hp:100,atk:18,xp:50,gold:35},{name:"Guardian",icon:"🗝️",hp:95,atk:17,xp:48,gold:33}]}],boss:{name:"Lich Librarian",icon:"💀",hp:280,atk:20,xp:200,gold:130,bossQuestions:4}},
+{id:"fractions",name:"Sunken Reef",icon:"🌊",color:"#0e5e6f",desc:"Fractions",reqLevel:5,missions:[{name:"x / constant",tier:1,monsters:[{name:"Jellyfish",icon:"🪼",hp:80,atk:15,xp:40,gold:28},{name:"Shell",icon:"🐚",hp:75,atk:14,xp:38,gold:26}]},{name:"Frac + Const",tier:2,monsters:[{name:"Merman",icon:"🧜",hp:95,atk:18,xp:48,gold:34},{name:"Crab",icon:"🦀",hp:90,atk:17,xp:46,gold:32}]},{name:"Multi Fracs",tier:3,monsters:[{name:"Deep One",icon:"🐙",hp:110,atk:20,xp:55,gold:38},{name:"Siren",icon:"🧜‍♀️",hp:105,atk:19,xp:52,gold:36}]}],boss:{name:"Kraken",icon:"🦑",hp:340,atk:22,xp:250,gold:160,bossQuestions:4}},
+{id:"inequalities",name:"Shifting Sands",icon:"🏜️",color:"#8B6508",desc:"Inequalities",reqLevel:6,missions:[{name:"Simple",tier:1,monsters:[{name:"Viper",icon:"🐍",hp:90,atk:17,xp:45,gold:32},{name:"Dust",icon:"🌀",hp:85,atk:16,xp:42,gold:30}]},{name:"Two-Step",tier:2,monsters:[{name:"Scorpion",icon:"🦂",hp:105,atk:20,xp:52,gold:38},{name:"Worm",icon:"🪱",hp:110,atk:19,xp:55,gold:36}]},{name:"Flip Sign!",tier:3,monsters:[{name:"Mummy",icon:"🧟",hp:120,atk:22,xp:60,gold:42},{name:"Sphinx",icon:"🦁",hp:115,atk:21,xp:58,gold:40}]}],boss:{name:"Pharaoh",icon:"👁️",hp:400,atk:25,xp:300,gold:200,bossQuestions:5}},
+{id:"exponents",name:"Volcanic Summit",icon:"🌋",color:"#8B1A1A",desc:"Exponents & Roots",reqLevel:7,missions:[{name:"Powers",tier:1,monsters:[{name:"Imp",icon:"😈",hp:100,atk:19,xp:50,gold:35},{name:"Slug",icon:"🐌",hp:95,atk:18,xp:48,gold:33}]},{name:"√ Solve",tier:2,monsters:[{name:"Hound",icon:"🐕‍🦺",hp:115,atk:22,xp:58,gold:40},{name:"Ash",icon:"🌫️",hp:110,atk:21,xp:55,gold:38}]},{name:"Coeff + √",tier:3,monsters:[{name:"Knight",icon:"🗡️",hp:130,atk:24,xp:65,gold:45},{name:"Drake",icon:"🐉",hp:125,atk:23,xp:62,gold:43}]}],boss:{name:"Volcano Titan",icon:"🗻",hp:450,atk:28,xp:350,gold:230,bossQuestions:5}},
+{id:"polynomials",name:"Crystal Spire",icon:"💎",color:"#6b1a5e",desc:"Polynomials",reqLevel:8,missions:[{name:"Like Terms",tier:1,monsters:[{name:"Sprite",icon:"✨",hp:110,atk:21,xp:55,gold:38},{name:"Bat",icon:"🦇",hp:105,atk:20,xp:52,gold:36}]},{name:"Mixed",tier:2,monsters:[{name:"Golem",icon:"💠",hp:125,atk:24,xp:62,gold:44},{name:"Specter",icon:"🌈",hp:120,atk:23,xp:60,gold:42}]},{name:"Evaluate",tier:3,monsters:[{name:"Dragon",icon:"🐲",hp:140,atk:26,xp:70,gold:48},{name:"Sentinel",icon:"♦️",hp:135,atk:25,xp:68,gold:46}]}],boss:{name:"Crystal Hydra",icon:"🐍",hp:500,atk:30,xp:400,gold:260,bossQuestions:5}},
+{id:"wordProblems",name:"Merchant Road",icon:"🏪",color:"#1a6b3a",desc:"Word Problems",reqLevel:9,missions:[{name:"Basic",tier:1,monsters:[{name:"Bandit",icon:"🥷",hp:120,atk:23,xp:60,gold:42},{name:"Thief",icon:"🏴‍☠️",hp:115,atk:22,xp:58,gold:40}]},{name:"Setup Eqs",tier:2,monsters:[{name:"Merchant",icon:"🧙",hp:135,atk:26,xp:68,gold:48},{name:"Tax Man",icon:"💰",hp:130,atk:25,xp:65,gold:46}]},{name:"Distance",tier:3,monsters:[{name:"Knight",icon:"🖤",hp:150,atk:28,xp:75,gold:52},{name:"Chariot",icon:"🏇",hp:145,atk:27,xp:72,gold:50}]}],boss:{name:"Warlord",icon:"⚔️",hp:550,atk:32,xp:450,gold:300,bossQuestions:5}},
+{id:"quadratics",name:"Void Citadel",icon:"🏰",color:"#2a1a4a",desc:"Quadratics & Factoring",reqLevel:10,missions:[{name:"Basic Quad",tier:1,monsters:[{name:"Walker",icon:"🌀",hp:140,atk:26,xp:70,gold:48},{name:"Fiend",icon:"👿",hp:135,atk:25,xp:68,gold:46}]},{name:"Factored",tier:2,monsters:[{name:"Demon",icon:"😈",hp:155,atk:30,xp:78,gold:54},{name:"Doom",icon:"💀",hp:150,atk:28,xp:75,gold:52}]},{name:"Factor&Solve",tier:3,monsters:[{name:"Dragon",icon:"🐉",hp:170,atk:32,xp:85,gold:60},{name:"Entropy",icon:"♾️",hp:165,atk:30,xp:82,gold:58}]}],boss:{name:"Equation God",icon:"🫅",hp:700,atk:35,xp:600,gold:400,bossQuestions:6}}
+];
+
+const SHOP=[
+{name:"Iron Sword",icon:"🗡️",type:"weapon",stat:"atk",bonus:3,price:30,req:1},{name:"Leather Armor",icon:"🦺",type:"armor",stat:"def",bonus:3,price:30,req:1},
+{name:"HP Potion",icon:"🧪",type:"consumable",stat:"hp",bonus:40,price:15,req:1},{name:"MP Potion",icon:"🫧",type:"consumable",stat:"mana",bonus:25,price:15,req:1},
+{name:"Steel Blade",icon:"⚔️",type:"weapon",stat:"atk",bonus:6,price:80,req:3},{name:"Chain Mail",icon:"🛡️",type:"armor",stat:"def",bonus:6,price:80,req:3},
+{name:"Mystic Ring",icon:"💍",type:"accessory",stat:"mana",bonus:15,price:60,req:3},{name:"Grand Elixir",icon:"❤️‍🔥",type:"consumable",stat:"hp",bonus:80,price:40,req:4},
+{name:"Dragon Slayer",icon:"🐲",type:"weapon",stat:"atk",bonus:12,price:200,req:6},{name:"Adamantine",icon:"🏰",type:"armor",stat:"def",bonus:12,price:200,req:6},
+{name:"Godslayer",icon:"⚡",type:"weapon",stat:"atk",bonus:20,price:500,req:9},{name:"Void Armor",icon:"🌑",type:"armor",stat:"def",bonus:20,price:500,req:9}
+];
+
+const xpFor=l=>l*40+20;
+const SAVE_KEY="algebra-quest-save";
+const SAVE_FIELDS=["playerClass","playerName","level","xp","gold","stats","statPoints","gear","inventory","missionsCompleted","bossesDefeated","questsCompleted"];
+
+const initSt={screen:"title",playerClass:null,playerName:"",level:1,xp:0,gold:25,stats:{},statPoints:0,gear:{weapon:null,armor:null,accessory:null},inventory:[],currentRegion:null,currentMission:null,missionsCompleted:{},bossesDefeated:[],enemy:null,enemyHp:0,equation:null,userAnswer:"",battleLog:[],battleState:"idle",shieldActive:false,activeSkill:null,feedback:null,showLevelUp:false,bossQLeft:0,bossDmgPool:0,bossQTotal:0,questsCompleted:0,hasSave:false,combo:0,floatDmg:null,floatKey:0,slashAnim:false,enemyDying:false,playerHurt:false,goldLost:0,lastMission:null,saveFlash:false};
+
+function reducer(st,a){if(a.type==="S")return{...st,...a.p};if(a.type==="L")return{...st,battleLog:[...st.battleLog.slice(-8),a.p]};return st}
+
+// Inline styles
+const sRoot={background:"linear-gradient(180deg,#0a0a1a 0%,#12122a 50%,#0a0a1a 100%)",color:"#e5e7eb",minHeight:"100vh",fontFamily:"'Segoe UI',system-ui,sans-serif"};
+const sCard={background:"rgba(26,26,62,0.85)",border:"1px solid rgba(42,42,94,0.8)",borderRadius:12,padding:12};
+const sBtnP={background:"linear-gradient(90deg,#d97706,#eab308)",color:"#000",border:"none",borderRadius:8,padding:"10px 20px",fontWeight:700,cursor:"pointer",fontSize:14};
+const sBtnS={background:"#2a2a5e",color:"#e5e7eb",border:"1px solid #4a4a8e",borderRadius:8,padding:"8px 16px",fontWeight:700,cursor:"pointer",fontSize:13};
+const sBtnD={background:"linear-gradient(90deg,#b91c1c,#ef4444)",color:"#fff",border:"none",borderRadius:8,padding:"10px 20px",fontWeight:700,cursor:"pointer"};
+const sInput={background:"rgba(0,0,0,0.4)",border:"1px solid #4a4a8e",borderRadius:8,padding:"12px 16px",color:"#fde68a",fontSize:18,textAlign:"center",outline:"none",width:"100%"};
+const sHdr={display:"flex",justifyContent:"space-between",alignItems:"center",padding:12,background:"rgba(10,10,26,0.9)",borderBottom:"1px solid rgba(42,42,94,0.8)",position:"sticky",top:0,zIndex:10};
+const sBarBg={background:"rgba(0,0,0,0.5)",borderRadius:99,overflow:"hidden",height:16,border:"1px solid rgba(255,255,255,0.1)"};
+const sBarSm={background:"rgba(0,0,0,0.5)",borderRadius:99,overflow:"hidden",height:8,border:"1px solid rgba(255,255,255,0.1)"};
+const sCenter={display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:"100vh",padding:16};
+const sMaxW={maxWidth:512,margin:"0 auto",padding:12};
+const sFlex={display:"flex",gap:8};
+const sGrid2={display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,maxWidth:512,margin:"0 auto"};
+
+const cGold={color:"#facc15"};const cAmber={color:"#fbbf24"};const cRed={color:"#f87171"};const cGreen={color:"#34d399"};const cDim={color:"#6b7280",fontSize:12};const cDimS={color:"#6b7280",fontSize:11};
+
+function App(){
+const[s,dispatch]=useReducer(reducer,initSt);
+const set=p=>dispatch({type:"S",p});
+const log=m=>dispatch({type:"L",p:m});
+const iRef=useRef(null);
+useEffect(()=>{if(iRef.current)iRef.current.focus()},[s.battleState,s.equation,s.screen]);
+
+// Save/Load with localStorage
+const saveG=useCallback((ov)=>{const src=ov||s;const d={};SAVE_FIELDS.forEach(k=>{d[k]=src[k]});try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));set({saveFlash:true});setTimeout(()=>set({saveFlash:false}),1500)}catch(ex){}},[s]);
+
+useEffect(()=>{try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=JSON.parse(raw);if(d.playerName&&d.playerClass){set({screen:"title",hasSave:true});return}}}catch(ex){}set({screen:"title",hasSave:false})},[]);
+
+const loadG=()=>{try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=JSON.parse(raw);set({...d,screen:"worldMap",hasSave:true})}}catch(ex){set({screen:"title"})}};
+const newG=()=>{try{localStorage.removeItem(SAVE_KEY)}catch(ex){}set({...initSt,screen:"classSelect",hasSave:false})};
+
+const tAtk=()=>(s.stats.atk||0)+(s.gear.weapon?s.gear.weapon.bonus:0);
+const tDef=()=>(s.stats.def||0)+(s.gear.armor?s.gear.armor.bonus:0);
+const cd=s.playerClass?CLASSES[s.playerClass]:null;
+const skl=cd?cd.skills.filter(x=>s.level>=x.unlock):[];
+const reg=s.currentRegion!==null?REGIONS[s.currentRegion]:null;
+const hpP=s.stats.maxHp?(s.stats.hp/s.stats.maxHp)*100:0;
+const mpP=s.stats.maxMana?(s.stats.mana/s.stats.maxMana)*100:0;
+const xpP=(s.xp/xpFor(s.level))*100;
+const eP=s.enemy?(s.enemyHp/s.enemy.hp)*100:0;
+
+const genEq=(to)=>{if(!reg)return TG.oneStep(1);return TG[reg.id](to||(s.currentMission!==null?reg.missions[s.currentMission].tier:3))};
+
+const selClass=c=>set({screen:"name",playerClass:c,stats:{...CLASSES[c].baseStats}});
+const startG=()=>{if(s.playerName.trim()){set({screen:"worldMap"});saveG({...s,screen:"worldMap"})}};
+const goReg=i=>{if(s.level>=REGIONS[i].reqLevel)set({currentRegion:i,screen:"region"})};
+
+const startM=mi=>{const m=reg.missions[mi],mon=pk(m.monsters),eq=TG[reg.id](m.tier);set({currentMission:mi,screen:"battle",enemy:{...mon},enemyHp:mon.hp,equation:eq,userAnswer:"",battleLog:[mon.icon+" "+mon.name+" appears!"],battleState:"solving",shieldActive:false,feedback:null,bossQLeft:0,bossDmgPool:0,combo:0,floatDmg:null,slashAnim:false,enemyDying:false,playerHurt:false,lastMission:mi})};
+const startB=()=>{const b=reg.boss,eq=genEq(3);set({currentMission:null,screen:"battle",enemy:{...b,isBoss:true},enemyHp:b.hp,equation:eq,userAnswer:"",battleLog:["👑 BOSS: "+b.icon+" "+b.name+"!","Answer "+b.bossQuestions+" questions!"],battleState:"solving",shieldActive:false,feedback:null,bossQLeft:b.bossQuestions,bossQTotal:b.bossQuestions,bossDmgPool:0,combo:0,floatDmg:null,slashAnim:false,enemyDying:false,playerHurt:false,lastMission:null})};
+
+const doSlash=d=>{set({slashAnim:true,floatDmg:d,floatKey:Date.now()});setTimeout(()=>set({slashAnim:false}),400)};
+const doHurt=()=>{set({playerHurt:true});setTimeout(()=>set({playerHurt:false}),400)};
+
+const submit=()=>{
+const v=parseFloat(s.userAnswer);if(isNaN(v))return;
+if(s.bossQLeft>0){const left=s.bossQLeft-1;
+if(v===s.equation.answer){const nc=s.combo+1,cm=1+Math.min(nc*.1,.5),ch=Math.floor((tAtk()+ri(3,8))*cm),pool=s.bossDmgPool+ch;log("✅ +"+ch+"dmg"+(nc>=3?" 🔥"+nc+"x":"")+" ("+left+"left)");set({feedback:"correct",bossDmgPool:pool,bossQLeft:left,combo:nc});if(left<=0)setTimeout(()=>unleash(pool),600);else setTimeout(()=>set({equation:genEq(3),userAnswer:"",feedback:null,battleState:"solving"}),500)}
+else{log("❌ Was "+s.equation.answer+" ("+left+"left)");set({feedback:"wrong",bossQLeft:left,combo:0});if(left<=0)setTimeout(()=>unleash(s.bossDmgPool),600);else setTimeout(()=>set({equation:genEq(3),userAnswer:"",feedback:null,battleState:"solving"}),500)}return}
+if(v===s.equation.answer){const nc=s.combo+1,cm=1+Math.min(nc*.1,.5),dmg=Math.floor((tAtk()+ri(0,4))*cm),nh=Math.max(0,s.enemyHp-dmg);log("✅ "+dmg+"dmg!"+(nc>=3?" 🔥"+nc+"x":""));set({feedback:"correct",enemyHp:nh,battleState:"playerHit",combo:nc});doSlash(dmg);setTimeout(()=>{if(nh<=0){set({enemyDying:true});setTimeout(()=>victory(),600)}else eTurn()},800)}
+else{log("❌ Was "+s.equation.answer);set({feedback:"wrong",battleState:"missed",combo:0});setTimeout(()=>eTurn(),800)}
+};
+
+const unleash=pool=>{const nh=Math.max(0,s.enemyHp-pool);if(pool>0){log("💥 UNLEASH "+pool+"dmg!");doSlash(pool)}else log("😬 No damage...");set({enemyHp:nh,feedback:null,battleState:"playerHit"});setTimeout(()=>{if(nh<=0){set({enemyDying:true});setTimeout(()=>victory(),600)}else{set({bossQLeft:s.bossQTotal||3,bossDmgPool:0});eTurn()}},800)};
+
+const useSkill=skill=>{if(s.stats.mana<skill.manaCost)return;const nm=s.stats.mana-skill.manaCost;
+if(skill.type==="block"){log(skill.icon+" "+skill.name+"!");set({stats:{...s.stats,mana:nm},shieldActive:true});setTimeout(()=>eTurn(),600);return}
+if(skill.type==="heal"){const h=Math.min(skill.amount,s.stats.maxHp-s.stats.hp);log(skill.icon+" +"+h+"HP!");set({stats:{...s.stats,mana:nm,hp:s.stats.hp+h}});setTimeout(()=>eTurn(),600);return}
+log(skill.icon+" "+skill.name+"...");set({stats:{...s.stats,mana:nm},equation:genEq(),userAnswer:"",battleState:"solving_skill",feedback:null,activeSkill:skill})};
+
+const submitSk=()=>{const v=parseFloat(s.userAnswer);if(isNaN(v))return;const skill=s.activeSkill;
+if(v===s.equation.answer){const nc=s.combo+1,dmg=Math.floor(tAtk()*skill.mult)+ri(0,3),nh=Math.max(0,s.enemyHp-dmg);log("✅ "+skill.icon+" "+dmg+"dmg!");set({feedback:"correct",enemyHp:nh,battleState:"playerHit",combo:nc});doSlash(dmg);setTimeout(()=>{if(nh<=0){set({enemyDying:true});setTimeout(()=>victory(),600)}else eTurn()},800)}
+else{log("❌ Fizzle! Was "+s.equation.answer);set({feedback:"wrong",battleState:"missed",combo:0});setTimeout(()=>eTurn(),800)}};
+
+const eTurn=()=>{const dmg=Math.max(1,s.enemy.atk-tDef()+ri(0,3));
+if(s.shieldActive){log("🛡️ Blocked!");set({shieldActive:false,battleState:"solving",equation:genEq(s.bossQLeft>0?3:undefined),userAnswer:"",feedback:null});return}
+const nh=Math.max(0,s.stats.hp-dmg);log(s.enemy.icon+" hits for "+dmg+"!");doHurt();
+if(nh<=0){set({stats:{...s.stats,hp:0},battleState:"dead",feedback:null,goldLost:Math.floor(s.gold*0.1)});log("💀 Defeated...");return}
+set({stats:{...s.stats,hp:nh},battleState:"solving",equation:genEq(s.bossQLeft>0?3:undefined),userAnswer:"",feedback:null})};
+
+const victory=()=>{const xG=s.enemy.xp,gG=s.enemy.gold;let nx=s.xp+xG,nl=s.level,np=s.statPoints,lv=false;while(nx>=xpFor(nl)){nx-=xpFor(nl);nl++;np+=3;lv=true}
+const mc={...s.missionsCompleted};if(s.currentMission!==null&&reg)mc[reg.id+"-"+s.currentMission]=true;
+const bd=s.enemy.isBoss&&reg?[...s.bossesDefeated,reg.id]:s.bossesDefeated;
+log("🎉 +"+xG+"XP +"+gG+"G!");if(lv)log("⬆️ Lv"+nl+"!");
+const ns={battleState:"victory",xp:nx,level:nl,gold:s.gold+gG,statPoints:np,questsCompleted:s.questsCompleted+1,missionsCompleted:mc,bossesDefeated:bd,showLevelUp:lv,feedback:null,enemyDying:false,combo:0};set(ns);saveG({...s,...ns})};
+
+const retry=()=>{const gp=s.goldLost||0,ng=Math.max(0,s.gold-gp);if(s.lastMission!==null&&reg){const m=reg.missions[s.lastMission],mon=pk(m.monsters),eq=TG[reg.id](m.tier);set({gold:ng,stats:{...s.stats,hp:Math.floor(s.stats.maxHp*.5),mana:Math.floor(s.stats.maxMana*.5)},currentMission:s.lastMission,enemy:{...mon},enemyHp:mon.hp,equation:eq,userAnswer:"",battleLog:["Rematch! "+mon.icon+" "+mon.name+"!"],battleState:"solving",shieldActive:false,feedback:null,bossQLeft:0,bossDmgPool:0,combo:0,slashAnim:false,enemyDying:false,playerHurt:false})}else if(reg){const b=reg.boss,eq=genEq(3);set({gold:ng,stats:{...s.stats,hp:Math.floor(s.stats.maxHp*.5),mana:Math.floor(s.stats.maxMana*.5)},currentMission:null,enemy:{...b,isBoss:true},enemyHp:b.hp,equation:eq,userAnswer:"",battleLog:["Rematch! 👑 "+b.icon+" "+b.name+"!"],battleState:"solving",shieldActive:false,feedback:null,bossQLeft:b.bossQuestions,bossQTotal:b.bossQuestions,bossDmgPool:0,combo:0,slashAnim:false,enemyDying:false,playerHurt:false})}};
+const retreat=()=>set({screen:"worldMap",gold:Math.max(0,s.gold-(s.goldLost||0)),stats:{...s.stats,hp:Math.floor(s.stats.maxHp/2),mana:Math.floor(s.stats.maxMana/2)}});
+
+const alloc=st=>{if(s.statPoints<=0)return;const b=st==="hp"?10:st==="mana"?8:2;const ns={...s.stats,[st]:s.stats[st]+b};if(st==="hp")ns.maxHp+=10;if(st==="mana")ns.maxMana+=8;const u={stats:ns,statPoints:s.statPoints-1};set(u);saveG({...s,...u})};
+const buyIt=it=>{if(s.gold<it.price||s.level<it.req)return;let u;if(it.type==="consumable")u={gold:s.gold-it.price,inventory:[...s.inventory,{...it,id:Date.now()+Math.random()}]};else u={gold:s.gold-it.price,gear:{...s.gear,[it.type]:it}};set(u);saveG({...s,...u})};
+const useP=i=>{const it=s.inventory[i];if(!it)return;const ni=[...s.inventory];ni.splice(i,1);let u;if(it.stat==="hp"){const h=Math.min(it.bonus,s.stats.maxHp-s.stats.hp);u={inventory:ni,stats:{...s.stats,hp:s.stats.hp+h}}}else{const r2=Math.min(it.bonus,s.stats.maxMana-s.stats.mana);u={inventory:ni,stats:{...s.stats,mana:s.stats.mana+r2}}}set(u);saveG({...s,...u})};
+const rest=()=>{if(s.gold<10)return;const u={gold:s.gold-10,stats:{...s.stats,hp:s.stats.maxHp,mana:s.stats.maxMana}};set(u);saveG({...s,...u})};
+
+// Components
+const Bar=({pct,color,label,small})=>e("div",{style:{width:"100%"}},label&&e("div",{style:{fontSize:11,marginBottom:2,opacity:.7}},label),e("div",{style:small?sBarSm:sBarBg},e("div",{style:{height:"100%",borderRadius:99,background:color,transition:"width 0.5s",width:Math.max(0,pct)+"%"}})));
+
+const Hdr=()=>e("div",{style:sHdr},e("div",{style:{display:"flex",alignItems:"center",gap:8}},e("span",{style:{fontSize:20}},cd&&cd.icon),e("div",null,e("div",{style:{fontSize:14,fontWeight:700,...cAmber}},s.playerName),e("div",{style:cDimS},"Lv.",s.level," ",cd&&cd.name))),e("div",{style:{display:"flex",alignItems:"center",gap:12,fontSize:14}},s.saveFlash&&e("span",{style:{...cGreen,fontSize:12,animation:"fadeIO 1.5s ease-out forwards"}},"💾 Saved!"),s.statPoints>0&&e("span",{style:{...cGreen,fontSize:12,animation:"pulse 1s infinite"}},"+",s.statPoints,"pts"),e("span",{style:cGold},"💰",s.gold)));
+
+const dot=(on,c)=>e("span",{style:{width:8,height:8,borderRadius:99,background:on?c:"#374151",border:"1px solid #4b5563",display:"inline-block",marginRight:4}});
+
+// ═══ TITLE ═══
+if(s.screen==="title")return e("div",{style:{...sRoot,...sCenter}},e("div",{style:{textAlign:"center"}},e("div",{style:{fontSize:64,marginBottom:8}},"📜"),e("h1",{style:{fontSize:40,fontWeight:900,background:"linear-gradient(90deg,#fbbf24,#facc15,#fbbf24)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",marginBottom:4}},"ALGEBRA QUEST"),e("p",{style:{...cAmber,opacity:.6,fontSize:13,letterSpacing:3,textTransform:"uppercase",marginBottom:4}},"Master Algebra. Slay Monsters."),e("p",{style:{...cDim,marginBottom:32}},"10 Regions · 30 Missions · 10 Bosses"),e("div",{style:{display:"flex",flexDirection:"column",gap:12,alignItems:"center"}},s.hasSave&&e("button",{style:{...sBtnP,width:256,fontSize:16,padding:"14px 0"},onClick:loadG},"⚔️ Continue Adventure"),e("button",{style:{...(s.hasSave?sBtnS:sBtnP),width:256,fontSize:16,padding:"14px 0"},onClick:newG},s.hasSave?"🗡️ New Game":"⚔️ Begin Adventure"))));
+
+// ═══ CLASS SELECT ═══
+if(s.screen==="classSelect")return e("div",{style:{...sRoot,padding:16}},e("h2",{style:{...cAmber,textAlign:"center",fontWeight:700,fontSize:22,marginBottom:16}},"Choose Your Class"),e("div",{style:sGrid2},Object.entries(CLASSES).map(([k,c])=>e("button",{key:k,onClick:()=>selClass(k),style:{...sCard,textAlign:"center",cursor:"pointer"}},e("div",{style:{fontSize:40,marginBottom:8}},c.icon),e("div",{style:{...cAmber,fontWeight:700}},c.name),e("div",{style:{...cDim,marginTop:4}},c.desc),e("div",{style:{...cDimS,fontFamily:"monospace",marginTop:8}},"HP",c.baseStats.hp," ATK",c.baseStats.atk," DEF",c.baseStats.def," MP",c.baseStats.mana)))));
+
+// ═══ NAME ═══
+if(s.screen==="name")return e("div",{style:{...sRoot,...sCenter}},e("div",{style:{...sCard,textAlign:"center",maxWidth:360,width:"100%"}},e("div",{style:{fontSize:48,marginBottom:8}},cd.icon),e("h2",{style:{...cAmber,fontWeight:700,fontSize:20,marginBottom:8}},cd.name),e("p",{style:{...cDim,marginBottom:16}},"Name your hero"),e("input",{type:"text",maxLength:16,value:s.playerName,onChange:ev=>set({playerName:ev.target.value}),onKeyDown:ev=>ev.key==="Enter"&&startG(),style:{...sInput,marginBottom:16},placeholder:"Enter name...",autoFocus:true}),e("button",{style:{...sBtnP,width:"100%"},onClick:startG,disabled:!s.playerName.trim()},"Begin Quest →")));
+
+// ═══ WORLD MAP / SHOP / STATS / BAG ═══
+if(["worldMap","shop","stats","inventory"].includes(s.screen)){
+const tab=s.screen==="worldMap"?"map":s.screen;
+return e("div",{style:sRoot},e(Hdr),e("div",{style:sMaxW},
+// HP/MP/XP bars
+e("div",{style:{...sCard,marginBottom:8}},e("div",{style:sFlex},e("div",{style:{flex:1}},e(Bar,{pct:hpP,color:"linear-gradient(90deg,#dc2626,#f87171)",label:"HP "+s.stats.hp+"/"+s.stats.maxHp})),e("div",{style:{flex:1}},e(Bar,{pct:mpP,color:"linear-gradient(90deg,#2563eb,#60a5fa)",label:"MP "+s.stats.mana+"/"+s.stats.maxMana}))),e("div",{style:{marginTop:8}},e(Bar,{pct:xpP,color:"linear-gradient(90deg,#059669,#34d399)",label:"XP "+s.xp+"/"+xpFor(s.level),small:true}))),
+// Tabs
+e("div",{style:{display:"flex",gap:6,marginBottom:8}},[["worldMap","🗺️ MAP"],["shop","🏪 SHOP"],["stats","📊 STATS"],["inventory","🎒 BAG"]].map(([sc,lb])=>e("button",{key:sc,onClick:()=>set({screen:sc}),style:{flex:1,padding:"8px 0",borderRadius:8,fontSize:11,fontWeight:700,letterSpacing:1,border:"none",cursor:"pointer",...(s.screen===sc?{background:"rgba(217,119,6,0.3)",color:"#fcd34d",border:"1px solid rgba(245,158,11,0.4)"}:{background:"rgba(26,26,62,0.5)",color:"#6b7280"})}},lb))),
+// MAP
+tab==="map"&&e("div",null,e("div",{style:{...sCard,marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}},e("div",null,e("div",{style:{fontWeight:700,fontSize:14}},"🏨 Inn"),e("div",{style:cDimS},"Full HP & MP · 10g")),e("button",{style:sBtnS,onClick:rest,disabled:s.gold<10},"Rest")),e("div",{style:{...cDimS,fontWeight:700,textTransform:"uppercase",letterSpacing:2,marginBottom:8}},"World Map"),REGIONS.map((rg,i)=>{const lk=s.level<rg.reqLevel,bd=s.bossesDefeated.includes(rg.id),cc=rg.missions.filter((_,mi)=>s.missionsCompleted[rg.id+"-"+mi]).length,dn=cc===3&&bd;
+return e("div",{key:i,onClick:()=>!lk&&goReg(i),style:{...sCard,marginBottom:8,opacity:lk?.35:1,cursor:lk?"default":"pointer",display:"flex",alignItems:"center",gap:12,...(dn?{borderColor:"#059669"}:{})}},e("div",{style:{width:40,height:40,borderRadius:8,background:rg.color,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}},rg.icon),e("div",{style:{flex:1,minWidth:0}},e("div",{style:{display:"flex",alignItems:"center",gap:6}},e("span",{style:{fontWeight:700,fontSize:14}},rg.name),dn&&e("span",{style:{...cGreen,fontSize:12}},"✅")),e("div",{style:cDimS},rg.desc),!lk&&e("div",{style:{display:"flex",gap:2,marginTop:4}},[0,1,2].map(mi=>dot(s.missionsCompleted[rg.id+"-"+mi],"#10b981")),dot(bd,"#ef4444"))),e("div",{style:{...cDimS,flexShrink:0}},lk?"🔒 Lv."+rg.reqLevel:cc+"/3"))})),
+// SHOP
+tab==="shop"&&e("div",null,SHOP.filter(it=>s.level>=it.req).map((it,i)=>{const own=it.type!=="consumable"&&s.gear[it.type]&&s.gear[it.type].name===it.name;return e("div",{key:i,style:{...sCard,marginBottom:8,display:"flex",justifyContent:"space-between",alignItems:"center"}},e("div",{style:{display:"flex",alignItems:"center",gap:8}},e("span",{style:{fontSize:20}},it.icon),e("div",null,e("div",{style:{fontWeight:700,fontSize:14}},it.name),e("div",{style:cDimS},"+",it.bonus," ",it.stat.toUpperCase()))),own?e("span",{style:{...cGreen,fontSize:12}},"Equipped"):e("button",{style:sBtnS,onClick:()=>buyIt(it),disabled:s.gold<it.price},"💰",it.price))})),
+// STATS
+tab==="stats"&&e("div",{style:sCard},s.statPoints>0&&e("div",{style:{textAlign:"center",...cAmber,fontWeight:700,fontSize:14,animation:"pulse 1s infinite",marginBottom:8}},"✨ ",s.statPoints," point",s.statPoints>1?"s":"","!"),[{k:"hp",l:"HP",ic:"❤️",v:s.stats.hp+"/"+s.stats.maxHp,b:"+10"},{k:"atk",l:"ATK",ic:"⚔️",v:s.stats.atk+(s.gear.weapon?" (+"+s.gear.weapon.bonus+")":""),b:"+2"},{k:"def",l:"DEF",ic:"🛡️",v:s.stats.def+(s.gear.armor?" (+"+s.gear.armor.bonus+")":""),b:"+2"},{k:"mana",l:"MP",ic:"💎",v:s.stats.mana+"/"+s.stats.maxMana,b:"+8"}].map(st=>e("div",{key:st.k,style:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0"}},e("div",{style:{display:"flex",alignItems:"center",gap:8}},st.ic," ",e("span",{style:{fontWeight:700,fontSize:14,width:36}},st.l),e("span",{style:cDim},st.v)),s.statPoints>0&&e("button",{style:{...sBtnS,padding:"4px 12px",fontSize:12},onClick:()=>alloc(st.k)},st.b))),e("div",{style:{borderTop:"1px solid rgba(42,42,94,0.8)",paddingTop:12,marginTop:8}},e("div",{style:{...cDimS,fontWeight:700,marginBottom:8}},"SKILLS"),cd.skills.map((skill,i)=>e("div",{key:i,style:{display:"flex",alignItems:"center",gap:8,padding:"4px 0",opacity:s.level<skill.unlock?.3:1}},skill.icon," ",e("span",{style:{fontWeight:700,fontSize:13}},skill.name)," ",e("span",{style:cDimS},"(",skill.manaCost,"MP)"),e("span",{style:{...cDimS,marginLeft:"auto"}},s.level<skill.unlock?"🔒Lv."+skill.unlock:skill.desc)))),e("div",{style:{borderTop:"1px solid rgba(42,42,94,0.8)",paddingTop:12,marginTop:8}},e("div",{style:{...cDimS,fontWeight:700,marginBottom:8}},"GEAR"),["weapon","armor","accessory"].map(sl=>e("div",{key:sl,style:{display:"flex",justifyContent:"space-between",padding:"4px 0"}},e("span",{style:{...cDimS,textTransform:"uppercase",width:70}},sl),e("span",{style:{fontSize:13}},s.gear[sl]?s.gear[sl].icon+" "+s.gear[sl].name:"— empty —")))),e("div",{style:{borderTop:"1px solid rgba(42,42,94,0.8)",paddingTop:12,marginTop:8}},e("button",{style:{background:"none",border:"none",color:"#f87171",cursor:"pointer",opacity:.5,fontSize:11},onClick:()=>{if(confirm("Delete all progress?"))newG()}},"🗑️ Reset"))),
+// BAG
+tab==="inventory"&&e("div",{style:sCard},s.inventory.length===0?e("div",{style:{...cDim,textAlign:"center",padding:24}},"Empty bag. Visit the shop!"):s.inventory.map((it,i)=>e("div",{key:it.id,style:{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0"}},e("div",{style:{display:"flex",alignItems:"center",gap:8}},it.icon," ",e("span",{style:{fontSize:13}},it.name)),e("button",{style:{...sBtnS,padding:"4px 12px",fontSize:12},onClick:()=>useP(i)},"Use"))))
+))}
+
+// ═══ REGION ═══
+if(s.screen==="region"&&reg){const bd=s.bossesDefeated.includes(reg.id);
+return e("div",{style:sRoot},e(Hdr),e("div",{style:sMaxW},e("button",{style:{background:"none",border:"none",cursor:"pointer",color:"#9ca3af",marginBottom:8,fontSize:11},onClick:()=>set({screen:"worldMap"})},"← World Map"),e("div",{style:{textAlign:"center",marginBottom:16}},e("div",{style:{width:64,height:64,borderRadius:12,background:reg.color,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:32,marginBottom:8}},reg.icon),e("h2",{style:{...cAmber,fontWeight:700,fontSize:20}},reg.name),e("p",{style:cDim},reg.desc)),e("div",{style:{...cDimS,fontWeight:700,textTransform:"uppercase",letterSpacing:2,marginBottom:8}},"Missions"),reg.missions.map((m,mi)=>{const dn=s.missionsCompleted[reg.id+"-"+mi];const tc=["#166534","#854d0e","#991b1b"][mi];return e("div",{key:mi,onClick:()=>startM(mi),style:{...sCard,marginBottom:8,cursor:"pointer",...(dn?{borderColor:"#065f46"}:{})}},e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},e("div",null,e("div",{style:{display:"flex",alignItems:"center",gap:8}},e("span",{style:{fontSize:11,fontWeight:700,padding:"2px 6px",borderRadius:4,background:tc,color:"#fff"}},["EASY","MED","HARD"][mi]),e("span",{style:{fontWeight:700,fontSize:14}},m.name),dn&&e("span",{style:{...cGreen,fontSize:12}},"✅")),e("div",{style:{...cDimS,marginTop:4}},m.monsters.map((mon,j)=>e("span",{key:j,style:{marginRight:8}},mon.icon," ",mon.name)))),e("span",{style:{...cAmber,fontSize:12}},"Fight →")))}),e("div",{style:{fontWeight:700,fontSize:12,color:"#f87171",textTransform:"uppercase",letterSpacing:2,marginTop:8,marginBottom:8}},"⚠️ Boss"),e("div",{onClick:()=>!bd&&startB(),style:{...sCard,opacity:bd?.5:1,cursor:bd?"default":"pointer",borderColor:bd?"":"#7f1d1d"}},e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},e("div",{style:{display:"flex",alignItems:"center",gap:12}},e("span",{style:{fontSize:40}},reg.boss.icon),e("div",null,e("div",{style:{fontWeight:700,color:"#fca5a5"}},reg.boss.name),e("div",{style:cDimS},"HP",reg.boss.hp," · ATK",reg.boss.atk," · ",reg.boss.bossQuestions,"Q"))),bd?e("span",{style:{...cGreen,fontSize:12}},"✅"):e("div",{style:{fontSize:13,color:"#f87171"}},"+",reg.boss.xp,"XP +",reg.boss.gold,"💰")))))}
+
+// ═══ BATTLE ═══
+if(s.screen==="battle"){const slv=s.battleState==="solving"||s.battleState==="solving_skill",boss=s.enemy&&s.enemy.isBoss;
+const comboLbl=s.combo>=10?"GODLIKE":s.combo>=7?"UNSTOPPABLE":s.combo>=5?"ON FIRE":s.combo>=3?"COMBO":"";
+const comboClr=s.combo>=10?"#f87171":s.combo>=7?"#fb923c":s.combo>=5?"#facc15":s.combo>=3?"#fbbf24":"#6b7280";
+return e("div",{style:{...sRoot,position:"relative",overflow:"hidden"}},e("div",{style:sMaxW},
+s.combo>=3&&e("div",{style:{textAlign:"center",fontWeight:700,fontSize:14,color:comboClr,letterSpacing:3,animation:"pulse .5s infinite"}},"🔥 ",comboLbl," x",s.combo," 🔥"),
+// Enemy
+e("div",{style:{...sCard,textAlign:"center",marginBottom:8,position:"relative",overflow:"hidden"}},boss&&e("div",{style:{fontSize:11,color:"#f87171",fontWeight:700,letterSpacing:3,textTransform:"uppercase",marginBottom:8}},"👑 Boss Battle"),s.slashAnim&&e("div",{style:{position:"absolute",inset:0,zIndex:20,display:"flex",alignItems:"center",justifyContent:"center"}},e("div",{style:{fontSize:48,opacity:.9,animation:"slash .4s ease-out forwards"}},"⚔️")),e("div",{style:{fontSize:48,marginBottom:8,transition:"all .3s",...(s.enemyDying?{animation:"death .6s ease-in forwards"}:s.slashAnim?{animation:"shake .4s ease-out"}:{})}},s.enemy&&s.enemy.icon),e("div",{style:{fontWeight:700,...(boss?{color:"#f87171"}:cAmber)}},s.enemy&&s.enemy.name),s.equation&&s.equation.topic&&e("div",{style:{...cDimS,marginTop:2}},"Topic: ",s.equation.topic),s.floatDmg&&e("div",{key:s.floatKey,style:{position:"absolute",top:8,right:16,fontWeight:900,fontSize:24,color:"#facc15",animation:"float-up .8s ease-out forwards",textShadow:"0 0 10px rgba(255,200,0,0.8)",zIndex:30}},"-",s.floatDmg),e("div",{style:{maxWidth:280,margin:"8px auto 0"}},e(Bar,{pct:eP,color:boss?"linear-gradient(90deg,#b91c1c,#f87171)":"linear-gradient(90deg,#ea580c,#fb923c)",label:"HP "+s.enemyHp+"/"+(s.enemy?s.enemy.hp:0)})),boss&&s.bossQLeft>0&&slv&&e("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",gap:4,marginTop:8}},Array.from({length:s.bossQTotal}).map((_,i)=>dot(i<(s.bossQTotal-s.bossQLeft),"#fbbf24")),e("span",{style:{...cDimS,marginLeft:8}},"+",s.bossDmgPool,"dmg"))),
+// Log
+e("div",{style:{...sCard,marginBottom:8,height:96,overflowY:"auto",fontSize:12,fontFamily:"serif"}},s.battleLog.map((m,i)=>e("div",{key:i,style:{color:i===s.battleLog.length-1?"#fde68a":"#6b7280",padding:"2px 0"}},m))),
+// Equation
+slv&&s.equation&&e("div",{style:{...sCard,marginBottom:8,...(s.feedback==="correct"?{borderColor:"#059669"}:s.feedback==="wrong"?{borderColor:"#dc2626"}:{}),transition:"border-color .3s"}},e("div",{style:{textAlign:"center"}},e("div",{style:cDimS},"SOLVE"),e("div",{style:{fontSize:18,fontWeight:700,color:"#fde68a",fontFamily:"monospace",whiteSpace:"pre-line",margin:"8px 0"}},s.equation.equation),e("div",{style:{...cDimS,marginBottom:12}},"💡 ",s.equation.hint)),e("div",{style:{display:"flex",gap:8}},e("input",{ref:iRef,type:"number",value:s.userAnswer,onChange:ev=>set({userAnswer:ev.target.value}),onKeyDown:ev=>ev.key==="Enter"&&(s.battleState==="solving_skill"?submitSk():submit()),style:{...sInput,flex:1},placeholder:"x = ?"}),e("button",{style:sBtnP,onClick:s.battleState==="solving_skill"?submitSk:submit},"⚔️"))),
+// Feedback
+s.feedback&&e("div",{style:{textAlign:"center",fontWeight:700,fontSize:s.feedback==="correct"?20:18,color:s.feedback==="correct"?"#34d399":"#f87171",animation:"pop .4s ease-out",marginBottom:8}},s.feedback==="correct"?(s.combo>=5?"🔥 PERFECT!":s.combo>=3?"✨ GREAT!":"✅ CORRECT!"):"❌ WRONG!"),
+// Skills
+s.battleState==="solving"&&s.bossQLeft<=0&&skl.length>0&&e("div",{style:{...sCard,marginBottom:8}},e("div",{style:{...cDimS,marginBottom:8}},"SKILLS"),e("div",{style:{display:"flex",flexWrap:"wrap",gap:8}},skl.map((skill,i)=>e("button",{key:i,style:{...sBtnS,fontSize:12,padding:"6px 10px",display:"flex",alignItems:"center",gap:4,opacity:s.stats.mana<skill.manaCost?.4:1},onClick:()=>useSkill(skill),disabled:s.stats.mana<skill.manaCost},skill.icon," ",skill.name," (",skill.manaCost,")")))),
+// Player HP/MP
+e("div",{style:{...sCard,marginBottom:8,...(s.playerHurt?{animation:"hurt .4s ease-out"}:{})}},e("div",{style:sFlex},e("div",{style:{flex:1}},e(Bar,{pct:hpP,color:"linear-gradient(90deg,#dc2626,#f87171)",label:"HP "+s.stats.hp+"/"+s.stats.maxHp})),e("div",{style:{flex:1}},e(Bar,{pct:mpP,color:"linear-gradient(90deg,#2563eb,#60a5fa)",label:"MP "+s.stats.mana+"/"+s.stats.maxMana}))),s.inventory.length>0&&slv&&e("div",{style:{display:"flex",gap:8,marginTop:8}},s.inventory.map((it,i)=>e("button",{key:it.id,style:{fontSize:12,background:"#2a2a5e",border:"none",borderRadius:4,padding:"4px 8px",cursor:"pointer",color:"#e5e7eb"},onClick:()=>useP(i)},it.icon)))),
+// Victory
+s.battleState==="victory"&&e("div",{style:{textAlign:"center",padding:16}},e("div",{style:{position:"relative",overflow:"hidden",padding:16}},Array.from({length:10}).map((_,i)=>e("span",{key:i,style:{position:"absolute",left:(10+Math.random()*80)+"%",fontSize:18,animation:"particle 1.5s ease-out "+(i*.1)+"s both"}},pk(["⭐","✨","💰","🎉","💎","🔥"]))),e("div",{style:{fontSize:32,fontWeight:700,...cAmber,animation:"bounceIn .6s ease-out"}},"🎉 VICTORY!")),e("div",{style:{display:"flex",justifyContent:"center",gap:16,marginBottom:8}},e("span",{style:{...cGold,animation:"pop .4s ease-out .2s both"}},"+",s.enemy&&s.enemy.xp," XP"),e("span",{style:{...cAmber,animation:"pop .4s ease-out .4s both"}},"+",s.enemy&&s.enemy.gold," 💰")),s.showLevelUp&&e("div",{style:{...cGreen,fontWeight:700,fontSize:18,animation:"glow 1s infinite",marginBottom:8}},"⬆️ LEVEL UP → Lv.",s.level),e("button",{style:{...sBtnP,animation:"pop .4s ease-out .6s both"},onClick:()=>set({screen:"region",showLevelUp:false})},"Continue →")),
+// Dead
+s.battleState==="dead"&&e("div",{style:{textAlign:"center",padding:16}},e("div",{style:{fontSize:48,animation:"bounceIn .5s ease-out"}},"💀"),e("div",{style:{fontSize:24,fontWeight:700,color:"#f87171",animation:"pop .4s ease-out .1s both",marginBottom:8}},"DEFEATED"),e("div",{style:{...sCard,marginBottom:8}},e("p",{style:{color:"#d1d5db",fontSize:14}},"You fell to ",s.enemy&&s.enemy.icon," ",s.enemy&&s.enemy.name,"..."),s.goldLost>0&&e("p",{style:{color:"#f87171",fontWeight:700,animation:"pop .4s ease-out",marginTop:8}},"💰 −",s.goldLost," gold lost!"),e("p",{style:{...cDimS,marginTop:4}},"XP and progress are safe.")),e("div",{style:{display:"flex",gap:12,justifyContent:"center"}},e("button",{style:sBtnP,onClick:retry},"⚔️ Retry"),e("button",{style:sBtnS,onClick:retreat},"🏠 Retreat")))
+))}
+
+return null;
+}
+
+ReactDOM.render(e(App),document.getElementById("root"));
+</script>
+</body>
+</html>
